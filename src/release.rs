@@ -25,11 +25,7 @@ pub fn release(opts: &ReleaseOpts) -> Result<()> {
         return Err(Error::MissingTool("gh"));
     }
 
-    let mut args: Vec<String> = vec![
-        "release".into(),
-        "create".into(),
-        opts.tag.clone(),
-    ];
+    let mut args: Vec<String> = vec!["release".into(), "create".into(), opts.tag.clone()];
     if let Some(repo) = &opts.repo {
         args.push("--repo".into());
         args.push(repo.clone());
@@ -51,10 +47,7 @@ pub fn release(opts: &ReleaseOpts) -> Result<()> {
     }
     for asset in &opts.assets {
         if !asset.exists() {
-            return Err(Error::Msg(format!(
-                "asset not found: {}",
-                asset.display()
-            )));
+            return Err(Error::Msg(format!("asset not found: {}", asset.display())));
         }
         args.push(asset.display().to_string());
     }

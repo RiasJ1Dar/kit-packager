@@ -56,6 +56,13 @@ enum Cmd {
         /// Path to `*.secret` hex key (`ota-sign keygen`).
         #[arg(long)]
         secret: PathBuf,
+        /// Release counter for rollback protection; must exceed the
+        /// sequence already published in `--out`.
+        #[arg(long)]
+        sequence: u64,
+        /// Expiry as Unix seconds; clients refuse the manifest afterwards.
+        #[arg(long)]
+        expires_at: Option<u64>,
     },
     /// Create a GitHub Release and upload assets via `gh`.
     Release {
@@ -116,6 +123,8 @@ fn run() -> Result<()> {
             app,
             version,
             secret,
+            sequence,
+            expires_at,
         } => {
             let source = sign::ensure_source_dir(&source)?;
             sign::sign(&sign::SignOpts {
@@ -124,6 +133,8 @@ fn run() -> Result<()> {
                 app,
                 version,
                 secret,
+                sequence,
+                expires_at,
             })
         }
         Cmd::Release {
@@ -137,8 +148,7 @@ fn run() -> Result<()> {
         } => {
             if assets.is_empty() {
                 return Err(Error::Msg(
-                    "pass at least one --asset PATH (binary, archive, or OTA channel files)"
-                        .into(),
+                    "pass at least one --asset PATH (binary, archive, or OTA channel files)".into(),
                 ));
             }
             release::release(&release::ReleaseOpts {

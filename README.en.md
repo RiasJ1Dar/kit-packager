@@ -17,11 +17,11 @@ non-zero exit status. Current version: 0.1.0.
 | Tool | Used by |
 |---|---|
 | Rust / Cargo | installation and `build` |
-| [ota-sign](https://github.com/RiasJ1Dar/ota-sign) on `PATH` | `sign` |
+| [ota-sign](https://crates.io/crates/ota-sign) 0.2 or newer on `PATH` | `sign` |
 | [GitHub CLI](https://cli.github.com/), authenticated with `gh auth login` | `release` |
 
 ```bash
-cargo install --git https://github.com/RiasJ1Dar/ota-sign
+cargo install ota-sign --features cli
 cargo install --git https://github.com/RiasJ1Dar/kit-packager
 ```
 
@@ -58,6 +58,7 @@ kit-packager sign \
   --out ./channel \
   --app Host \
   --version 0.1.0 \
+  --sequence 1 \
   --secret ./keys/release.secret
 ```
 
@@ -107,8 +108,16 @@ kit-packager sign \
   [--out ./channel] \
   --app APP_ID \
   --version VERSION \
+  --sequence N \
+  [--expires-at UNIX_SECONDS] \
   --secret KEY.secret
 ```
+
+`--sequence` is the release counter for rollback protection: each release must
+use a number greater than the one already published in `--out`, or `ota-sign`
+refuses. Clients reject a manifest with a lower counter, so an older signed
+release cannot be replayed over a newer one. `--expires-at` sets the time after
+which clients stop accepting the manifest.
 
 `--source` may be a directory or one file. A single file is copied into a
 sibling `kit-packager-dist/` directory before `ota-sign publish` receives it.

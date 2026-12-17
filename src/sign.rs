@@ -11,15 +11,19 @@ pub struct SignOpts {
     pub version: String,
     /// Path to `*.secret` hex key for ota-sign.
     pub secret: PathBuf,
+    /// Release counter; must exceed the sequence already published in `out`.
+    pub sequence: u64,
+    /// Optional expiry (Unix seconds); clients refuse the manifest afterwards.
+    pub expires_at: Option<u64>,
 }
 
 /// Call `ota-sign publish` if the CLI is on PATH.
-/// Does not vendor ota-sign — install it separately:
-///   cargo install --git https://github.com/RiasJ1Dar/ota-sign
+/// Does not vendor ota-sign — install it separately (0.2 or newer):
+///   cargo install ota-sign --features cli
 pub fn sign(opts: &SignOpts) -> Result<()> {
     if !run::which("ota-sign") {
         return Err(Error::Msg(
-            "ota-sign not on PATH. Install: cargo install --git https://github.com/RiasJ1Dar/ota-sign\n\
+            "ota-sign not on PATH. Install: cargo install ota-sign --features cli\n\
              Or skip sign and use `kit-packager release` with plain assets."
                 .into(),
         ));
@@ -32,7 +36,7 @@ pub fn sign(opts: &SignOpts) -> Result<()> {
     }
     std::fs::create_dir_all(&opts.out)?;
 
-    let args = [
+    let mut args = vec![
         "publish".to_string(),
         "--source".into(),
         opts.source.display().to_string(),
@@ -44,7 +48,13 @@ pub fn sign(opts: &SignOpts) -> Result<()> {
         opts.version.clone(),
         "--secret".into(),
         opts.secret.display().to_string(),
+        "--sequence".into(),
+        opts.sequence.to_string(),
     ];
+    if let Some(t) = opts.expires_at {
+        args.push("--expires-at".into());
+        args.push(t.to_string());
+    }
     eprintln!("→ ota-sign {}", args.join(" "));
     run::tool("ota-sign", &args, None)?;
     eprintln!(

@@ -17,11 +17,11 @@ cargo build --release → ota-sign publish → gh release create
 | Інструмент | Потрібен для |
 |---|---|
 | Rust / Cargo | встановлення і `build` |
-| [ota-sign](https://github.com/RiasJ1Dar/ota-sign) у `PATH` | `sign` |
+| [ota-sign](https://crates.io/crates/ota-sign) 0.2 або новіший у `PATH` | `sign` |
 | [GitHub CLI](https://cli.github.com/) з виконаним `gh auth login` | `release` |
 
 ```bash
-cargo install --git https://github.com/RiasJ1Dar/ota-sign
+cargo install ota-sign --features cli
 cargo install --git https://github.com/RiasJ1Dar/kit-packager
 ```
 
@@ -58,6 +58,7 @@ kit-packager sign \
   --out ./channel \
   --app Host \
   --version 0.1.0 \
+  --sequence 1 \
   --secret ./keys/release.secret
 ```
 
@@ -107,8 +108,16 @@ kit-packager sign \
   [--out ./channel] \
   --app APP_ID \
   --version VERSION \
+  --sequence N \
+  [--expires-at UNIX_SECONDS] \
   --secret KEY.secret
 ```
+
+`--sequence` — лічильник випусків для захисту від відкату: кожен новий випуск
+має отримати число, більше за вже опубліковане в `--out`, інакше `ota-sign`
+відмовить. Клієнти відкидають маніфест зі старішим лічильником, тож підмінити
+новий випуск старим, але підписаним, не вийде. `--expires-at` задає час, після
+якого клієнти маніфест не приймуть.
 
 `--source` може бути каталогом або одним файлом. Один файл копіюється в
 сусідню теку `kit-packager-dist/`, після чого `ota-sign publish` отримує
